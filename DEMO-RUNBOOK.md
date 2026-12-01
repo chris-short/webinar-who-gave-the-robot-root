@@ -151,7 +151,7 @@ cd infra
 npm ci
 
 export REPO="chris-short/webinar-who-gave-the-robot-root"
-export ALERT_EMAIL="chris.short@kodekloud.com"
+export ALERT_EMAIL="chris.short@kodekloud.com,awais.kamran@kodekloud.com"   # comma-separated; each address gets its own SNS subscription
 export ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
 export AWS_REGION="us-east-1"
 

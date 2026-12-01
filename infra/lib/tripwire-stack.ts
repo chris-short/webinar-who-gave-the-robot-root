@@ -34,7 +34,7 @@ const EXPECTED_AGENT_EVENT_SOURCES = [
 ];
 
 export interface TripwireStackProps extends StackProps {
-  readonly alertEmail?: string;
+  readonly alertEmails?: readonly string[];
 }
 
 /**
@@ -125,8 +125,10 @@ export class TripwireStack extends Stack {
       masterKey: alertsKey,
       enforceSSL: true,
     });
-    if (props.alertEmail) {
-      alertTopic.addSubscription(new subscriptions.EmailSubscription(props.alertEmail));
+    // Each subscription's construct ID is its email address, so adding a
+    // recipient never replaces (and re-confirms) an existing one.
+    for (const email of props.alertEmails ?? []) {
+      alertTopic.addSubscription(new subscriptions.EmailSubscription(email));
     }
 
     // Full events land here so the presenter can show exactly what the agent called.

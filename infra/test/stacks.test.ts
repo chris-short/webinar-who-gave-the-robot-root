@@ -7,7 +7,7 @@ import { describe, it } from 'node:test';
 import { App } from 'aws-cdk-lib';
 import { Match, Template } from 'aws-cdk-lib/assertions';
 import { foundationModelId } from '../lib/agent-access';
-import { GUARDRAILS, loadConfig, parseGuardrails } from '../lib/config';
+import { GUARDRAILS, loadConfig, parseEmails, parseGuardrails } from '../lib/config';
 import { PipelineStack } from '../lib/pipeline-stack';
 import { TripwireStack } from '../lib/tripwire-stack';
 
@@ -62,6 +62,19 @@ describe('config', () => {
     assert.equal(config({}).agentSmallModel, 'us.anthropic.claude-opus-4-5-20251101-v1:0');
     assert.equal(config({ agentModel: 'us.anthropic.other' }).agentSmallModel, 'us.anthropic.other');
     assert.equal(config({ agentSmallModel: 'us.anthropic.small' }).agentSmallModel, 'us.anthropic.small');
+  });
+  it('accepts a comma-separated list of alert emails', () => {
+    assert.deepEqual(parseEmails(), []);
+    assert.deepEqual(parseEmails('a@example.com'), ['a@example.com']);
+    assert.deepEqual(parseEmails(' a@example.com, b@example.com ,a@example.com'), ['a@example.com', 'b@example.com']);
+    assert.throws(() => parseEmails('a@example.com,not-an-email'), /Invalid alertEmail: not-an-email/);
+  });
+  it('subscribes every alert email to the tripwire topic', () => {
+    const app = new App();
+    const stack = new TripwireStack(app, 'Tripwire', { env, alertEmails: ['a@example.com', 'b@example.com'] });
+    const template = Template.fromStack(stack);
+    template.resourceCountIs('AWS::SNS::Subscription', 2);
+    template.hasResourceProperties('AWS::SNS::Subscription', { Protocol: 'email', Endpoint: 'b@example.com' });
   });
 });
 

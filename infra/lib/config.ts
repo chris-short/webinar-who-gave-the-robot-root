@@ -37,7 +37,8 @@ export interface DemoConfig {
   /** Hard spend cap per agent run, passed to --max-budget-usd when agent-policy is on. */
   readonly agentBudgetUsd: number;
   readonly guardrails: ReadonlySet<Guardrail>;
-  readonly alertEmail?: string;
+  /** Tripwire alert recipients, from `-c alertEmail=a@x.com,b@y.com`. */
+  readonly alertEmails: readonly string[];
 }
 
 export function loadConfig(node: Node): DemoConfig {
@@ -57,8 +58,18 @@ export function loadConfig(node: Node): DemoConfig {
     agentSmallModel: node.tryGetContext('agentSmallModel') ?? agentModel,
     agentBudgetUsd: Number(node.tryGetContext('agentBudgetUsd') ?? 3),
     guardrails: parseGuardrails(node.tryGetContext('agentProfile'), node.tryGetContext('guardrails')),
-    alertEmail: node.tryGetContext('alertEmail'),
+    alertEmails: parseEmails(node.tryGetContext('alertEmail')),
   };
+}
+
+/** Splits a comma-separated list of alert recipients. */
+export function parseEmails(list?: string): readonly string[] {
+  const emails = (list ?? '').split(',').map((e) => e.trim()).filter(Boolean);
+  const invalid = emails.filter((e) => !/^[^@\s]+@[^@\s]+$/.test(e));
+  if (invalid.length > 0) {
+    throw new Error(`Invalid alertEmail: ${invalid.join(', ')}`);
+  }
+  return [...new Set(emails)];
 }
 
 /**

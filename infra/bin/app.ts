@@ -14,7 +14,7 @@ const env = {
 const tripwire = new TripwireStack(app, 'RobotRootTripwire', {
   env,
   description: 'Who gave the robot root - canary resources and alerts for the agent demo',
-  alertEmail: config.alertEmail,
+  alertEmails: config.alertEmails,
 });
 
 new PipelineStack(app, 'RobotRootPipeline', {
